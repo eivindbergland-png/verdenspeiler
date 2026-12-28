@@ -157,9 +157,11 @@
 
     .country {
       fill: var(--land);
-      stroke: #89988e;
-      stroke-width: 1.1;
+      stroke: #718278;
+      stroke-width: 1.25;
       stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
       vector-effect: non-scaling-stroke;
       cursor: pointer;
       transition: fill .12s ease;
@@ -168,7 +170,12 @@
     .country:hover:not(.correct):not(.wrong-choice) { fill: #e4edcc; }
     .country.correct { fill: #a8d8b2; stroke: var(--green); stroke-width: 1.4; }
     .country.wrong-choice { fill: #f0b3a7; stroke: var(--red); stroke-width: 1.4; }
-    .special-country { stroke-width: 2.5; }
+    .special-country {
+      stroke: #66776d;
+      stroke-width: 3.5;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
 
     .map-hint {
       position: absolute;
