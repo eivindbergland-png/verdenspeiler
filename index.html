@@ -978,6 +978,7 @@
         path.setAttribute("aria-label", displayName);
         title.remove();
       });
+      const smallShapes = [];
       countryPaths.forEach(path => {
         if (!path.classList.contains("special-country")) return;
         const bounds = path.getBBox();
@@ -987,8 +988,70 @@
         const scale = Math.min(16 / Math.max(largestSide, 0.01), 200);
         const centerX = bounds.x + bounds.width / 2;
         const centerY = bounds.y + bounds.height / 2;
-        path.setAttribute("transform", `translate(${centerX} ${centerY}) scale(${scale}) translate(${-centerX} ${-centerY})`);
+        smallShapes.push({
+          path, centerX, centerY,
+          width: bounds.width * scale,
+          height: bounds.height * scale,
+          scale, offsetX: 0, offsetY: 0
+        });
       });
+      for (let pass = 0; pass < 100; pass++) {
+        let separated = true;
+        for (let i = 0; i < smallShapes.length; i++) {
+          const a = smallShapes[i];
+          for (let j = i + 1; j < smallShapes.length; j++) {
+            const b = smallShapes[j];
+            const overlapX = (a.width + b.width) / 2 - Math.abs((a.centerX + a.offsetX) - (b.centerX + b.offsetX));
+            const overlapY = (a.height + b.height) / 2 - Math.abs((a.centerY + a.offsetY) - (b.centerY + b.offsetY));
+            if (overlapX <= 0 || overlapY <= 0) continue;
+            separated = false;
+            const direction = ((i + j) % 2 ? 1 : -1);
+            if (overlapX < overlapY) {
+              const sign = Math.sign((a.centerX + a.offsetX) - (b.centerX + b.offsetX)) || direction;
+              const shift = (overlapX + 3) / 2;
+              a.offsetX += sign * shift;
+              b.offsetX -= sign * shift;
+            } else {
+              const sign = Math.sign((a.centerY + a.offsetY) - (b.centerY + b.offsetY)) || direction;
+              const shift = (overlapY + 3) / 2;
+              a.offsetY += sign * shift;
+              b.offsetY -= sign * shift;
+            }
+          }
+        }
+        if (separated) break;
+        smallShapes.forEach(shape => {
+          const distance = Math.hypot(shape.offsetX, shape.offsetY);
+          if (distance > 32) {
+            shape.offsetX *= 32 / distance;
+            shape.offsetY *= 32 / distance;
+          }
+        });
+      }
+      const svg = document.getElementById("world-map");
+      const leaderLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      leaderLayer.setAttribute("id", "island-leader-layer");
+      leaderLayer.setAttribute("aria-hidden", "true");
+      leaderLayer.setAttribute("pointer-events", "none");
+      smallShapes.forEach(shape => {
+        const { path, centerX, centerY, scale, offsetX, offsetY } = shape;
+        const movedX = Math.max(shape.width / 2, Math.min(1000 - shape.width / 2, centerX + offsetX));
+        const movedY = Math.max(shape.height / 2, Math.min(500 - shape.height / 2, centerY + offsetY));
+        shape.offsetX = movedX - centerX;
+        shape.offsetY = movedY - centerY;
+        path.setAttribute("transform", `translate(${movedX} ${movedY}) scale(${scale}) translate(${-centerX} ${-centerY})`);
+        if (Math.hypot(shape.offsetX, shape.offsetY) < 2) return;
+        const leader = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        leader.setAttribute("d", `M${centerX},${centerY}L${movedX},${movedY}`);
+        leader.setAttribute("fill", "none");
+        leader.setAttribute("stroke", "#687a78");
+        leader.setAttribute("stroke-width", "1");
+        leader.setAttribute("stroke-dasharray", "2 2");
+        leader.setAttribute("vector-effect", "non-scaling-stroke");
+        leaderLayer.appendChild(leader);
+      });
+      const specialLayer = document.getElementById("special-place-layer");
+      if (specialLayer) svg.insertBefore(leaderLayer, specialLayer);
       const countries = [...new Map(
         countryPaths.map(path => {
           const mapName = path.dataset.mapName;
