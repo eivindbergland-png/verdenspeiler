@@ -176,6 +176,16 @@
       stroke-linejoin: round;
       stroke-linecap: round;
     }
+    .island-marker {
+      fill: #fffefa;
+      stroke: #66776d;
+      stroke-width: 1.5;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+      filter: drop-shadow(0 0 1.5px #ffffff);
+    }
+    .island-marker.correct { fill: #a8d8b2; stroke: var(--green); stroke-width: 2; }
+    .island-marker.wrong-choice { fill: #f0b3a7; stroke: var(--red); stroke-width: 2; }
 
     .map-hint {
       position: absolute;
@@ -979,6 +989,25 @@
         path.setAttribute("aria-label", displayName);
         title.remove();
       });
+      const markerLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      markerLayer.setAttribute("id", "island-marker-layer");
+      markerLayer.setAttribute("aria-hidden", "true");
+      countryPaths.forEach(path => {
+        if (!path.classList.contains("special-country")) return;
+        const bounds = path.getBBox();
+        const area = bounds.width * bounds.height;
+        if (bounds.width >= 8 && bounds.height >= 8) return;
+        if (area >= 50) return;
+        const marker = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        const radius = Math.max(3, Math.min(6, 10 / (Math.sqrt(area) + 1)));
+        marker.setAttribute("cx", String(bounds.x + bounds.width / 2));
+        marker.setAttribute("cy", String(bounds.y + bounds.height / 2));
+        marker.setAttribute("r", String(radius));
+        marker.setAttribute("class", "island-marker");
+        marker.dataset.mapName = path.dataset.mapName;
+        markerLayer.appendChild(marker);
+      });
+      document.getElementById("world-map").appendChild(markerLayer);
       const countries = [...new Map(
         countryPaths.map(path => {
           const mapName = path.dataset.mapName;
@@ -1032,6 +1061,9 @@
         document.querySelectorAll(".country.wrong-choice").forEach(path => {
           path.classList.remove("wrong-choice");
         });
+        document.querySelectorAll(".island-marker.wrong-choice").forEach(marker => {
+          marker.classList.remove("wrong-choice");
+        });
         prompt.textContent = `Hvor ligger ${country.name}?`;
         promptLabel.textContent = "Finn landet";
         roundPill.textContent = `Runde ${round + 1} av ${totalRounds}`;
@@ -1050,9 +1082,15 @@
         document.querySelectorAll(".country.wrong-choice").forEach(previous => {
           previous.classList.remove("wrong-choice");
         });
+        document.querySelectorAll(".island-marker.wrong-choice").forEach(previous => {
+          previous.classList.remove("wrong-choice");
+        });
 
         if (mapName !== getCurrentCountry().mapName) {
           path.classList.add("wrong-choice");
+          document.querySelectorAll(".island-marker").forEach(marker => {
+            if (marker.dataset.mapName === mapName) marker.classList.add("wrong-choice");
+          });
           setFeedback(`Du valgte ${displayName}. Feil — prøv igjen.`, "wrong");
           hint.textContent = "Feil land — velg et annet";
           return;
@@ -1060,6 +1098,9 @@
 
         checked = true;
         path.classList.add("correct");
+        document.querySelectorAll(".island-marker").forEach(marker => {
+          if (marker.dataset.mapName === mapName) marker.classList.add("correct");
+        });
         score += 1000;
         setFeedback(`Du valgte ${displayName}. Riktig! +1 000 poeng.`, "good");
         hint.textContent = `${displayName} er riktig — markert i grønt`;
