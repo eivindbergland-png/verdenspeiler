@@ -985,7 +985,7 @@
         const area = bounds.width * bounds.height;
         const largestSide = Math.max(bounds.width, bounds.height);
         if (largestSide >= 16 || area >= 200) return;
-        const scale = Math.min(16 / Math.max(largestSide, 0.01), 200);
+        const scale = Math.min(13 / Math.max(largestSide, 0.01), 200);
         const centerX = bounds.x + bounds.width / 2;
         const centerY = bounds.y + bounds.height / 2;
         smallShapes.push({
@@ -1008,12 +1008,12 @@
             const direction = ((i + j) % 2 ? 1 : -1);
             if (overlapX < overlapY) {
               const sign = Math.sign((a.centerX + a.offsetX) - (b.centerX + b.offsetX)) || direction;
-              const shift = (overlapX + 3) / 2;
+              const shift = (overlapX + 4) / 2;
               a.offsetX += sign * shift;
               b.offsetX -= sign * shift;
             } else {
               const sign = Math.sign((a.centerY + a.offsetY) - (b.centerY + b.offsetY)) || direction;
-              const shift = (overlapY + 3) / 2;
+              const shift = (overlapY + 4) / 2;
               a.offsetY += sign * shift;
               b.offsetY -= sign * shift;
             }
